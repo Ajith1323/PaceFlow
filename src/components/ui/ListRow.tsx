@@ -145,12 +145,21 @@ export function StepperRow({
   max,
   onChange,
   format = String,
+  step = (v, dir) => v + dir,
   ...base
-}: BaseProps & { value: number; min: number; max: number; onChange: (v: number) => void; format?: (v: number) => string }) {
+}: BaseProps & {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  format?: (v: number) => string;
+  /** Next value in a direction; defaults to ±1. Results are clamped to [min, max]. */
+  step?: (value: number, direction: -1 | 1) => number;
+}) {
   const { colors, spacing, radius } = useTheme();
   const button = (delta: -1 | 1) => {
-    const next = value + delta;
-    const disabled = next < min || next > max;
+    const next = Math.min(max, Math.max(min, step(value, delta)));
+    const disabled = next === value;
     return (
       <Pressable
         onPress={() => onChange(next)}

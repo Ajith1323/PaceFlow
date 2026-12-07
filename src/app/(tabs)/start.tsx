@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppText, Card, Screen, SectionHeader } from '@/components/ui';
-import { WORKOUT_MODE_META, type WorkoutMode } from '@/features/workout/workoutModes';
+import { openWorkoutMode, WORKOUT_MODE_META, type WorkoutMode } from '@/features/workout/workoutModes';
+import { ActiveWorkoutBanner } from '@/features/intervals/components/ActiveWorkoutBanner';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const FEATURED: WorkoutMode[] = ['run', 'intervals', 'skipping'];
@@ -16,7 +16,7 @@ function ModeCard({ mode, large }: { mode: WorkoutMode; large?: boolean }) {
 
   return (
     <Card
-      onPress={() => router.push({ pathname: '/workout/[mode]', params: { mode } })}
+      onPress={() => openWorkoutMode(mode)}
       accessibilityLabel={`Start ${meta.title}. ${meta.description}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: large ? spacing.xl : spacing.lg }}
     >
@@ -51,9 +51,11 @@ export default function StartScreen() {
       <View style={{ gap: spacing.xs }}>
         <AppText variant="title">Start a workout</AppText>
         <AppText color="textSubtle">
-          Pick an activity. Intervals and GPS tracking can run together.
+          Pick an activity to begin.
         </AppText>
       </View>
+
+      <ActiveWorkoutBanner />
 
       {FEATURED.map((m) => (
         <ModeCard key={m} mode={m} large />

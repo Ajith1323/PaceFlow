@@ -45,3 +45,32 @@ export function estimateCalories(params: {
   const speedKmh = distanceM ? distanceM / 1000 / hours : undefined;
   return Math.round(metFor(type, speedKmh) * weight * hours);
 }
+
+/** MET by interval segment kind; work depends on intensity. */
+export const INTERVAL_MET = {
+  warmup: 4.0,
+  cooldown: 4.0,
+  rest: 3.5,
+  work: { low: 6.0, moderate: 8.5, high: 11.0 },
+} as const;
+
+/**
+ * Calories for an interval workout from the time actually spent in each kind of
+ * segment (skipped time excluded). Always an estimate.
+ */
+export function estimateIntervalCalories(params: {
+  msByKind: { warmup: number; work: number; rest: number; cooldown: number };
+  intensity: 'low' | 'moderate' | 'high';
+  weightKg?: number;
+}): number {
+  const weight = params.weightKg ?? DEFAULT_WEIGHT_KG;
+  const h = (ms: number) => ms / 3_600_000;
+  const { msByKind: t } = params;
+  const kcal =
+    weight *
+    (INTERVAL_MET.warmup * h(t.warmup) +
+      INTERVAL_MET.cooldown * h(t.cooldown) +
+      INTERVAL_MET.rest * h(t.rest) +
+      INTERVAL_MET.work[params.intensity] * h(t.work));
+  return Math.round(kcal);
+}

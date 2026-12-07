@@ -1,4 +1,5 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 
 import type { ColorTokens } from '@/theme/tokens';
@@ -78,3 +79,9 @@ export const WORKOUT_MODE_META: Record<WorkoutMode, ModeMeta> = {
     phase: 5,
   },
 };
+
+/** Where each mode starts. Interval training has its own workout list. */
+export function openWorkoutMode(mode: WorkoutMode) {
+  if (mode === 'intervals') router.push('/intervals');
+  else router.push({ pathname: '/workout/[mode]', params: { mode } });
+}

@@ -36,6 +36,10 @@ function RootNavigator() {
           name="workout/[mode]"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
+        <Stack.Screen
+          name="intervals/session"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }}
+        />
       </Stack>
     </>
   );

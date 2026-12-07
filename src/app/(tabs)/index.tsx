@@ -11,6 +11,7 @@ import { StreakCard } from '@/features/dashboard/components/StreakCard';
 import { TodaySummaryCard } from '@/features/dashboard/components/TodaySummaryCard';
 import { WeeklyProgressCard } from '@/features/dashboard/components/WeeklyProgressCard';
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
+import { ActiveWorkoutBanner } from '@/features/intervals/components/ActiveWorkoutBanner';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function greeting(now: number): string {
@@ -87,6 +88,7 @@ export default function HomeScreen() {
         </View>
       ) : (
         <>
+          <ActiveWorkoutBanner />
           <TodaySummaryCard today={summary.today} units={units} usingDefaultWeight={!hasWeight} />
 
           <SectionHeader title="Quick start" />

@@ -42,7 +42,9 @@ export function RecentActivityRow({ activity, units, now }: Props) {
       ? `${formatPace(activity.avgPaceSecPerKm, units)} ${paceUnit(units)}`
       : activity.jumpCount !== undefined
         ? `${activity.jumpCount} jumps`
-        : `${Math.round(activity.caloriesKcal)} kcal`;
+        : activity.intervals
+          ? `${activity.intervals.roundsCompleted}/${activity.intervals.totalRounds} rounds`
+          : `${Math.round(activity.caloriesKcal)} kcal`;
 
   return (
     <View

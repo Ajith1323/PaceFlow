@@ -14,13 +14,12 @@ analytics) works offline on the device. Cloud sync through Supabase is optional 
 ├──────────────────────────────────────────────────────────────┤
 │  Stores (src/data/stores)    Zustand read models / UI state  │
 ├──────────────────────────────────────────────────────────────┤
-│  Engines (src/engines)*      interval engine, GPS tracker    │
+│  Engines (src/engines)       interval engine (GPS: Phase 4)  │
 │  Domain (src/domain)         models (Zod), pure calculations │
 ├──────────────────────────────────────────────────────────────┤
 │  Repositories (src/data/repositories)  interfaces + impls    │
 │     InMemory (Phase 1) → SQLite (Phase 6) → +Supabase sync (9)│
 └──────────────────────────────────────────────────────────────┘
-                                  * added in Phases 3–4
 ```
 
 Rules:
@@ -49,6 +48,9 @@ src/
     workout/[mode].tsx      full-screen workout session (modal)
     profile/edit.tsx        profile editor (Zod-validated, metric/imperial)
     settings.tsx            all settings: appearance, workout, GPS, audio, notifications, data
+    intervals/index.tsx     interval workouts: custom + editable presets
+    intervals/edit.tsx      workout editor
+    intervals/session.tsx   live interval session (full-screen modal) and summary
     +not-found.tsx
   components/
     ui/                     AppText, Button, Card, Screen, StatTile, EmptyState, SectionHeader
@@ -67,13 +69,18 @@ src/
     repositories/           ActivityRepository interface + implementations
     storage/                synchronous key-value storage (SQLite kv-store; localStorage on web)
     stores/                 Zustand stores (activities, profile, settings)
+  engines/interval/         pure interval engine: timeline, timestamp state machine, cues,
+                            announcements, background alert plan, workout summary
+  features/intervals/       useIntervalRunner hook, timeline bar, progress ring, banner
   services/dataExport.ts    JSON/CSV export via the system share sheet
+  services/coach.ts         voice (expo-speech) and vibration cues
+  services/backgroundAlerts.ts  local notifications for interval changes while locked
   config/env.ts             typed, optional EXPO_PUBLIC_* config
   lib/                      ids, dev-only sample data
   theme/                    tokens + ThemeProvider (light/dark/system)
 ```
 
-Planned additions: `src/engines/interval` (Phase 3), `src/engines/gps` (Phase 4),
+Planned additions: `src/engines/gps` (Phase 4),
 `src/data/db` (SQLite schema and migrations, Phase 6), `src/data/sync` (Phase 9).
 
 ## 3. Navigation
@@ -87,6 +94,7 @@ Root Stack
 │   ├── Analytics    analytics
 │   └── Profile      profile
 ├── workout/[mode]   full-screen modal: run | intervals | skipping | walk | cycling | indoor_run | cardio
+├── intervals        workout list → edit → session (full-screen, no swipe-dismiss)
 ├── profile/edit     profile editor
 ├── settings         settings
 └── +not-found
@@ -112,7 +120,7 @@ mid-run.
 | Screen awake | expo-keep-awake | 3 |
 | GPS | expo-location + expo-task-manager (background) | 4 |
 | Maps | react-native-maps (Apple Maps on iOS, Google Maps on Android) | 4 |
-| Notifications | expo-notifications | 8 |
+| Notifications | expo-notifications (interval alerts now; reminders in 8) | 3 |
 | Export / backup | expo-file-system, expo-sharing | 2 |
 | Cloud sync | @supabase/supabase-js | 9 |
 | Tests | jest, jest-expo | 1 |
@@ -167,7 +175,27 @@ personal_records  (id PK, kind, activity_type, value, activity_id FK→activitie
 GPS points live in their own table, so activity lists and analytics never load route data. The
 `segment` column marks pause/resume and signal-loss gaps, so a route isn't drawn across a gap.
 
-## 7. Persistence (current)
+## 7. Interval engine
+
+- **Timestamp-based, not tick-based.** `EngineState` stores when the current running stretch
+  began, the active time accumulated before it, and the timeline ranges skipped. Elapsed time and
+  timeline position are derived from `Date.now()` on demand, so throttled timers, background
+  periods, locked screens and app restarts never cause drift. A workout that finished while the app
+  was closed is stamped with its exact completion time (`settle`).
+- **Cues fire exactly once.** Each tick asks for cues in the window (last position, current
+  position], covering segment starts, 3-2-1 countdowns, halfway on long efforts, and finish. After
+  a long gap only the latest relevant cue plays.
+- **Locked screen / background.** JS timers are suspended by the OS, so when the app is
+  backgrounded mid-workout, local notifications are scheduled for every upcoming segment change
+  (exact alarms on Android when permitted) and cancelled when the app returns. "Keep screen on"
+  (default) avoids locking during workouts. Spoken cues while locked need background audio, which
+  requires a development build (Phase 10).
+- **Persistence.** Templates and the in-progress session are persisted (kv store) on every state
+  change, so a workout survives the app being killed. Restored data is schema-validated and the
+  timeline is rebuilt from the template.
+- **Independent from GPS.** The engine knows nothing about location; Phase 4 runs both side by side.
+
+## 8. Persistence (current)
 
 - **Profile and settings** are Zustand stores persisted with `zustand/middleware` to
   `expo-sqlite/kv-store`. Its synchronous API means stores hydrate before the first render, so the
@@ -176,7 +204,7 @@ GPS points live in their own table, so activity lists and analytics never load r
   and new settings get sensible defaults after an upgrade.
 - **Activities** are still in memory until the SQLite repository lands in Phase 6.
 
-## 8. Privacy
+## 9. Privacy
 
 - Location permission is requested only when a GPS workout starts, after a short explanation screen.
 - Local-only by default. Nothing leaves the device unless the user enables sync.

@@ -12,8 +12,8 @@ Built with Expo (SDK 58), React Native, TypeScript, Expo Router, Zustand and Zod
 |---|---|---|
 | 1 | Architecture, navigation, design system, home dashboard | ✅ Done |
 | 2 | Profile, settings, persistence, export, personalised dashboard | ✅ Done |
-| 3 | Interval training engine (voice + vibration) | ⏳ Next |
-| 4 | GPS running tracker + live map | |
+| 3 | Interval training engine (voice + vibration) | ✅ Done |
+| 4 | GPS running tracker + live map | ⏳ Next |
 | 5 | Skipping tracker + other activity types | |
 | 6 | Activity history + SQLite | |
 | 7 | Analytics, charts, personal records | |
@@ -41,7 +41,7 @@ history. The button doesn't exist in production builds.
 ### Quality checks
 
 ```bash
-npm test           # unit tests (distance, calories, stats, profile form, settings, export, persistence)
+npm test           # unit tests (interval engine + timer accuracy, distance, calories, stats, forms, persistence)
 npm run typecheck  # TypeScript, strict mode
 ```
 

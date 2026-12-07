@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { WORKOUT_MODE_META, type WorkoutMode } from '@/features/workout/workoutModes';
+import { openWorkoutMode, WORKOUT_MODE_META, type WorkoutMode } from '@/features/workout/workoutModes';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const QUICK_STARTS: { mode: WorkoutMode; label: string }[] = [
@@ -23,7 +22,7 @@ export function QuickStartRow() {
         return (
           <Pressable
             key={mode}
-            onPress={() => router.push({ pathname: '/workout/[mode]', params: { mode } })}
+            onPress={() => openWorkoutMode(mode)}
             accessibilityRole="button"
             accessibilityLabel={`Quick start ${meta.title}`}
             style={({ pressed }) => ({
