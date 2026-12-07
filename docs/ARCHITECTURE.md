@@ -47,6 +47,8 @@ src/
     (tabs)/analytics.tsx    Analytics
     (tabs)/profile.tsx      Profile & settings
     workout/[mode].tsx      full-screen workout session (modal)
+    profile/edit.tsx        profile editor (Zod-validated, metric/imperial)
+    settings.tsx            all settings: appearance, workout, GPS, audio, notifications, data
     +not-found.tsx
   components/
     ui/                     AppText, Button, Card, Screen, StatTile, EmptyState, SectionHeader
@@ -57,11 +59,15 @@ src/
     workout/                workout mode catalogue
   domain/
     models/                 Activity, Profile, Settings (Zod schemas + types)
-    calculations/           geo (Haversine), calories (MET), format, stats
+    calculations/           geo (Haversine), calories (MET), format, stats, units
+    forms/                  profile form parsing and unit conversion
+    export/                 JSON backup and CSV builders
     __tests__/              unit tests
   data/
     repositories/           ActivityRepository interface + implementations
+    storage/                synchronous key-value storage (SQLite kv-store; localStorage on web)
     stores/                 Zustand stores (activities, profile, settings)
+  services/dataExport.ts    JSON/CSV export via the system share sheet
   config/env.ts             typed, optional EXPO_PUBLIC_* config
   lib/                      ids, dev-only sample data
   theme/                    tokens + ThemeProvider (light/dark/system)
@@ -81,6 +87,8 @@ Root Stack
 │   ├── Analytics    analytics
 │   └── Profile      profile
 ├── workout/[mode]   full-screen modal: run | intervals | skipping | walk | cycling | indoor_run | cardio
+├── profile/edit     profile editor
+├── settings         settings
 └── +not-found
 ```
 
@@ -105,7 +113,7 @@ mid-run.
 | GPS | expo-location + expo-task-manager (background) | 4 |
 | Maps | react-native-maps (Apple Maps on iOS, Google Maps on Android) | 4 |
 | Notifications | expo-notifications | 8 |
-| Export / backup | expo-file-system, expo-sharing | 8 |
+| Export / backup | expo-file-system, expo-sharing | 2 |
 | Cloud sync | @supabase/supabase-js | 9 |
 | Tests | jest, jest-expo | 1 |
 
@@ -159,9 +167,19 @@ personal_records  (id PK, kind, activity_type, value, activity_id FK→activitie
 GPS points live in their own table, so activity lists and analytics never load route data. The
 `segment` column marks pause/resume and signal-loss gaps, so a route isn't drawn across a gap.
 
-## 7. Privacy
+## 7. Persistence (current)
+
+- **Profile and settings** are Zustand stores persisted with `zustand/middleware` to
+  `expo-sqlite/kv-store`. Its synchronous API means stores hydrate before the first render, so the
+  saved theme applies without a flash. Every read goes through `sanitizeSettings` / `sanitizeProfile`,
+  which keep valid fields and default the rest, so corrupted or outdated data can't crash the app
+  and new settings get sensible defaults after an upgrade.
+- **Activities** are still in memory until the SQLite repository lands in Phase 6.
+
+## 8. Privacy
 
 - Location permission is requested only when a GPS workout starts, after a short explanation screen.
 - Local-only by default. Nothing leaves the device unless the user enables sync.
 - Profile fields are all optional except a display name. They are used only for calorie estimates.
-- Users can export history (Phase 8) and delete all activity data (available now in Profile).
+- Users can export a full JSON backup or a CSV of activities through the system share sheet, delete
+  all activities, and reset profile and settings (Settings → Data & privacy).

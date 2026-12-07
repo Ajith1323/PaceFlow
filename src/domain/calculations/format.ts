@@ -1,6 +1,8 @@
 import type { UnitSystem } from '../models/settings';
 import type { ActivityType } from '../models/activity';
 
+import { cmToFeetInches, kgToLb, roundTo } from './units';
+
 const M_PER_MILE = 1609.344;
 
 /** 3725 → "1:02:05", 125 → "2:05". */
@@ -58,3 +60,16 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   cardio: 'Cardio',
   custom: 'Custom workout',
 };
+
+/** 72.5 kg → "72.5 kg" or "159.8 lb". */
+export function formatWeight(kg: number, units: UnitSystem): string {
+  const v = units === 'metric' ? kg : kgToLb(kg);
+  return `${roundTo(v, 1)} ${units === 'metric' ? 'kg' : 'lb'}`;
+}
+
+/** 178 cm → "178 cm" or "5′ 10″". */
+export function formatHeight(cm: number, units: UnitSystem): string {
+  if (units === 'metric') return `${Math.round(cm)} cm`;
+  const { feet, inches } = cmToFeetInches(cm);
+  return `${feet}′ ${inches}″`;
+}

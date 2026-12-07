@@ -24,6 +24,8 @@ function greeting(now: number): string {
 export default function HomeScreen() {
   const { colors, spacing, radius } = useTheme();
   const name = useProfileStore((s) => s.profile.displayName);
+  const hasWeight = useProfileStore((s) => s.profile.weightKg !== undefined);
+  const weeklyTarget = useSettingsStore((s) => s.settings.weeklyWorkoutTarget);
   const units = useSettingsStore((s) => s.settings.units);
   const { summary, now, isLoading, isRefreshing, isEmpty, error, refresh } = useDashboard();
 
@@ -85,12 +87,18 @@ export default function HomeScreen() {
         </View>
       ) : (
         <>
-          <TodaySummaryCard today={summary.today} units={units} />
+          <TodaySummaryCard today={summary.today} units={units} usingDefaultWeight={!hasWeight} />
 
           <SectionHeader title="Quick start" />
           <QuickStartRow />
 
-          <WeeklyProgressCard week={summary.week} days={summary.weekDays} now={now} units={units} />
+          <WeeklyProgressCard
+            week={summary.week}
+            days={summary.weekDays}
+            now={now}
+            units={units}
+            weeklyTarget={weeklyTarget}
+          />
           <StreakCard streakDays={summary.streakDays} />
 
           <SectionHeader

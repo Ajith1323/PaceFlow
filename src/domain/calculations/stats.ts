@@ -115,3 +115,15 @@ export function buildDashboardSummary(
     recent: sorted.slice(0, recentLimit),
   };
 }
+
+export type GoalProgress = { ratio: number; remaining: number; achieved: boolean };
+
+/** Progress towards a count target, e.g. workouts per week. */
+export function weeklyGoalProgress(count: number, target: number): GoalProgress {
+  if (target <= 0) return { ratio: 1, remaining: 0, achieved: true };
+  return {
+    ratio: Math.min(1, count / target),
+    remaining: Math.max(0, target - count),
+    achieved: count >= target,
+  };
+}
