@@ -1,0 +1,167 @@
+# PaceFlow architecture
+
+PaceFlow is a local-first fitness app. Everything (GPS tracking, interval timers, history and
+analytics) works offline on the device. Cloud sync through Supabase is optional and off by default.
+
+## 1. Layers
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  Routes (src/app)            Expo Router screens, thin       │
+├──────────────────────────────────────────────────────────────┤
+│  Features (src/features)     screen-level components + hooks │
+│  Components (src/components) design-system UI, charts, nav   │
+├──────────────────────────────────────────────────────────────┤
+│  Stores (src/data/stores)    Zustand read models / UI state  │
+├──────────────────────────────────────────────────────────────┤
+│  Engines (src/engines)*      interval engine, GPS tracker    │
+│  Domain (src/domain)         models (Zod), pure calculations │
+├──────────────────────────────────────────────────────────────┤
+│  Repositories (src/data/repositories)  interfaces + impls    │
+│     InMemory (Phase 1) → SQLite (Phase 6) → +Supabase sync (9)│
+└──────────────────────────────────────────────────────────────┘
+                                  * added in Phases 3–4
+```
+
+Rules:
+
+- **Routes stay thin.** A file in `src/app` composes feature components and calls hooks.
+- **Domain is pure TypeScript.** No React, Expo or I/O, so it is fully unit-testable.
+- **Screens never touch storage.** They read stores, and stores call repository interfaces. Changing
+  the storage backend means editing `src/data/repositories/index.ts` only.
+- **Validate at boundaries.** Zod schemas guard profile input, repository writes and env config.
+- **GPS and timing are independent engines.** The interval engine and the GPS tracker don't know
+  about each other. A workout session subscribes to both, so you can run intervals while recording
+  a route.
+
+## 2. Folder structure
+
+```
+src/
+  app/                      Expo Router routes
+    _layout.tsx             root: providers, root stack, initial data load
+    (tabs)/_layout.tsx      bottom tabs with custom TabBar
+    (tabs)/index.tsx        Home dashboard
+    (tabs)/activities.tsx   Activity history
+    (tabs)/start.tsx        Start Workout hub (centre tab)
+    (tabs)/analytics.tsx    Analytics
+    (tabs)/profile.tsx      Profile & settings
+    workout/[mode].tsx      full-screen workout session (modal)
+    +not-found.tsx
+  components/
+    ui/                     AppText, Button, Card, Screen, StatTile, EmptyState, SectionHeader
+    charts/                 WeeklyBarChart (react-native-svg)
+    navigation/             TabBar
+  features/
+    dashboard/              dashboard cards + useDashboard view-model
+    workout/                workout mode catalogue
+  domain/
+    models/                 Activity, Profile, Settings (Zod schemas + types)
+    calculations/           geo (Haversine), calories (MET), format, stats
+    __tests__/              unit tests
+  data/
+    repositories/           ActivityRepository interface + implementations
+    stores/                 Zustand stores (activities, profile, settings)
+  config/env.ts             typed, optional EXPO_PUBLIC_* config
+  lib/                      ids, dev-only sample data
+  theme/                    tokens + ThemeProvider (light/dark/system)
+```
+
+Planned additions: `src/engines/interval` (Phase 3), `src/engines/gps` (Phase 4),
+`src/data/db` (SQLite schema and migrations, Phase 6), `src/data/sync` (Phase 9).
+
+## 3. Navigation
+
+```
+Root Stack
+├── (tabs)  Bottom tabs
+│   ├── Home         index
+│   ├── Activities   activities
+│   ├── Start ●      start         raised centre button
+│   ├── Analytics    analytics
+│   └── Profile      profile
+├── workout/[mode]   full-screen modal: run | intervals | skipping | walk | cycling | indoor_run | cardio
+└── +not-found
+```
+
+Later phases add stack routes such as `activity/[id]`, `intervals/editor`, `goals/*` and
+`settings/*`. Workout sessions are full-screen modals so the tab bar can't be hit by accident
+mid-run.
+
+## 4. Dependencies
+
+| Purpose | Package | Phase |
+|---|---|---|
+| Framework | expo (SDK 58), react-native 0.88, TypeScript | 1 |
+| Routing | expo-router (+ screens, safe-area-context, linking, constants) | 1 |
+| Icons | @expo/vector-icons (Ionicons) | 1 |
+| Charts | react-native-svg (small custom charts, no paid or heavy chart lib) | 1 |
+| State | zustand | 1 |
+| Validation | zod | 1 |
+| Haptics | expo-haptics | 1 (used from 3) |
+| Local DB | expo-sqlite | 1 (used from 6) |
+| Voice | expo-speech | 3 |
+| Screen awake | expo-keep-awake | 3 |
+| GPS | expo-location + expo-task-manager (background) | 4 |
+| Maps | react-native-maps (Apple Maps on iOS, Google Maps on Android) | 4 |
+| Notifications | expo-notifications | 8 |
+| Export / backup | expo-file-system, expo-sharing | 8 |
+| Cloud sync | @supabase/supabase-js | 9 |
+| Tests | jest, jest-expo | 1 |
+
+Styling uses a typed design system (`src/theme/tokens.ts` + `useTheme`) instead of NativeWind.
+That means no Tailwind/Babel config layer on a brand-new SDK, theme-aware colors come for free,
+and every component reads the same tokens.
+
+Versions come from `node_modules/expo/bundledNativeModules.json`, so they match the SDK. Prefer
+`npx expo install <pkg>` when `api.expo.dev` is reachable.
+
+## 5. External services and API keys
+
+| Service | Needed? | Cost | Notes |
+|---|---|---|---|
+| Device GPS | Yes (Phase 4) | Free | Works offline |
+| Apple Maps (iOS) | Yes (Phase 4) | Free, no key | Default `react-native-maps` provider on iOS |
+| Google Maps SDK (Android) | Yes (Phase 4) | Free for mobile SDK map loads | Needs `GOOGLE_MAPS_ANDROID_API_KEY` at build time only. Restrict the key to the app's package + SHA-1 |
+| Text-to-speech | Yes (Phase 3) | Free | On-device engines via expo-speech |
+| Supabase | Optional (Phase 9) | Free tier | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The anon key is public by design; data is protected with Row Level Security. Never ship a service-role key |
+| EAS Build | Optional (Phase 10) | Free tier | Or build locally with `npx expo run:android|ios` |
+
+No secrets live in source. `.env` is git-ignored and `.env.example` documents every variable.
+
+## 6. Database design (Phase 6, SQLite; mirrored in Supabase in Phase 9)
+
+All ids are text (client-generated) so offline-created rows sync without remapping. Timestamps are
+epoch milliseconds. Every syncable table has `updated_at` and `deleted_at` (soft delete for sync).
+
+```sql
+user_profiles     (id PK, display_name, age, weight_kg, height_cm, fitness_level, updated_at)
+app_settings      (key PK, value_json, updated_at)
+activities        (id PK, type, title, started_at, ended_at, duration_sec, distance_m,
+                   avg_pace_sec_per_km, calories_kcal, jump_count, workout_template_id FK→workout_templates,
+                   notes, updated_at, deleted_at, synced_at)
+                   INDEX (started_at DESC), INDEX (type, started_at)
+gps_points        (id INTEGER PK AUTOINCREMENT, activity_id FK→activities ON DELETE CASCADE, seq,
+                   latitude, longitude, altitude_m, accuracy_m, speed_mps, recorded_at, segment)
+                   UNIQUE (activity_id, seq), INDEX (activity_id, seq)
+workout_templates (id PK, name, kind, warmup_sec, cooldown_sec, rounds, intensity, voice, vibration,
+                   is_preset, updated_at, deleted_at)
+workout_intervals (id PK, template_id FK→workout_templates ON DELETE CASCADE, position, label,
+                   kind ['work'|'rest'], duration_sec)   INDEX (template_id, position)
+workout_sessions  (id PK, activity_id FK→activities ON DELETE CASCADE, template_id FK, rounds_completed,
+                   intervals_json, started_at, ended_at)
+fitness_goals     (id PK, kind, target_value, period ['day'|'week'|'month'|'once'], activity_type,
+                   starts_at, ends_at, is_active, updated_at, deleted_at)
+personal_records  (id PK, kind, activity_type, value, activity_id FK→activities, achieved_at)
+                   UNIQUE (kind, activity_type)
+```
+
+GPS points live in their own table, so activity lists and analytics never load route data. The
+`segment` column marks pause/resume and signal-loss gaps, so a route isn't drawn across a gap.
+
+## 7. Privacy
+
+- Location permission is requested only when a GPS workout starts, after a short explanation screen.
+- Local-only by default. Nothing leaves the device unless the user enables sync.
+- Profile fields are all optional except a display name. They are used only for calorie estimates.
+- Users can export history (Phase 8) and delete all activity data (available now in Profile).

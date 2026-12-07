@@ -39,3 +39,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## PaceFlow project conventions
+
+- Architecture and layering rules: `docs/ARCHITECTURE.md`. Routes in `src/app` stay thin; pure logic goes in `src/domain` (no React/Expo imports); screens read Zustand stores, which call repository interfaces in `src/data/repositories`.
+- Import via the `@/` alias (maps to `src/`).
+- Use theme tokens from `useTheme()`; never hardcode colors in components.
+- Tabs come from `expo-router/js-tabs` (the root `Tabs` export is deprecated in SDK 58). Custom tab bars receive `{ state, descriptors, emitter, navigateToTab }`.
+- No hardcoded workout data in production screens; dev-only sample data lives in `src/lib/devSampleData.ts` behind `__DEV__`.
+- Before finishing: `npm test` and `npm run typecheck`.
+- If `api.expo.dev` is unreachable, pin versions from `node_modules/expo/bundledNativeModules.json`. Keep `react-dom` pinned to the exact `react` version.
