@@ -13,8 +13,8 @@ Built with Expo (SDK 58), React Native, TypeScript, Expo Router, Zustand and Zod
 | 1 | Architecture, navigation, design system, home dashboard | ✅ Done |
 | 2 | Profile, settings, persistence, export, personalised dashboard | ✅ Done |
 | 3 | Interval training engine (voice + vibration) | ✅ Done |
-| 4 | GPS running tracker + live map | ⏳ Next |
-| 5 | Skipping tracker + other activity types | |
+| 4 | GPS tracker, live map, splits, run + intervals | ✅ Done |
+| 5 | Skipping tracker + other activity types | ⏳ Next |
 | 6 | Activity history + SQLite | |
 | 7 | Analytics, charts, personal records | |
 | 8 | Goals, notifications, training plans | |
@@ -31,9 +31,9 @@ npm start          # then press a (Android), i (iOS), or scan the QR code with E
 npm run web        # quick preview in a browser
 ```
 
-Phase 1 runs in **Expo Go**. GPS background tracking and maps (Phase 4) will need a
-[development build](https://docs.expo.dev/develop/development-builds/introduction/):
-`npx expo run:android` / `npx expo run:ios`, or `npx eas-cli build --profile development`.
+Everything runs in **Expo Go**, including GPS tracking while the app is open. To keep
+recording with the screen locked, install your own build. It's free for Android; see
+[docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
 In development, **Profile → Load sample activities (dev)** fills the dashboard with example
 history. The button doesn't exist in production builds.
@@ -41,7 +41,7 @@ history. The button doesn't exist in production builds.
 ### Quality checks
 
 ```bash
-npm test           # unit tests (interval engine + timer accuracy, distance, calories, stats, forms, persistence)
+npm test           # unit tests (GPS filtering, splits, interval engine + timer accuracy, stats, persistence)
 npm run typecheck  # TypeScript, strict mode
 ```
 

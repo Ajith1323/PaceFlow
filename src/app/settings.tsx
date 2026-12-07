@@ -29,6 +29,7 @@ import {
   type UnitSystem,
 } from '@/domain/models/settings';
 import { exportAndShare, type ExportFormat } from '@/services/dataExport';
+import { confirmAction } from '@/lib/confirm';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const ACTIVITY_CHOICES: Choice<ActivityType>[] = ACTIVITY_TYPES.map((t) => ({ value: t, label: ACTIVITY_LABELS[t] }));
@@ -84,27 +85,25 @@ export default function SettingsScreen() {
   };
 
   const confirmDeleteActivities = () =>
-    Alert.alert(
-      'Delete all activities?',
-      `This permanently removes ${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} from this device. Export a backup first if you want to keep them.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => void clearAll() },
-      ],
-    );
+    confirmAction({
+      title: 'Delete all activities?',
+      message: `This permanently removes ${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} from this device. Export a backup first if you want to keep them.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => void clearAll(),
+    });
 
   const confirmReset = () =>
-    Alert.alert('Reset profile and settings?', 'Your name, body details and all preferences return to defaults. Activities are kept.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Reset',
-        style: 'destructive',
-        onPress: () => {
-          resetProfile();
-          resetSettings();
-        },
+    confirmAction({
+      title: 'Reset profile and settings?',
+      message: 'Your name, body details and all preferences return to defaults. Activities are kept.',
+      confirmLabel: 'Reset',
+      destructive: true,
+      onConfirm: () => {
+        resetProfile();
+        resetSettings();
       },
-    ]);
+    });
 
   return (
     <Screen>
@@ -175,9 +174,16 @@ export default function SettingsScreen() {
         <ToggleRow
           icon="pause-circle"
           label="Auto-pause"
-          description="Pause the timer when you stop moving"
+          description="Count only moving time when you stop"
           value={settings.autoPause}
           onValueChange={(autoPause) => update({ autoPause })}
+        />
+        <ToggleRow
+          icon="map"
+          label="OpenStreetMap"
+          description="Use free OpenStreetMap maps (no Google key needed)"
+          value={settings.useOpenStreetMap}
+          onValueChange={(useOpenStreetMap) => update({ useOpenStreetMap })}
         />
       </RowGroup>
 

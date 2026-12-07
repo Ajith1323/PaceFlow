@@ -12,6 +12,7 @@ import { TodaySummaryCard } from '@/features/dashboard/components/TodaySummaryCa
 import { WeeklyProgressCard } from '@/features/dashboard/components/WeeklyProgressCard';
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
 import { ActiveWorkoutBanner } from '@/features/intervals/components/ActiveWorkoutBanner';
+import { ActiveRunBanner } from '@/features/run/components/ActiveRunBanner';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function greeting(now: number): string {
@@ -88,6 +89,7 @@ export default function HomeScreen() {
         </View>
       ) : (
         <>
+          <ActiveRunBanner />
           <ActiveWorkoutBanner />
           <TodaySummaryCard today={summary.today} units={units} usingDefaultWeight={!hasWeight} />
 

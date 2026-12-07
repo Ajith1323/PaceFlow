@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { useIntervalSessionStore } from '@/data/stores/intervalSessionStore';
 import { useSettingsStore } from '@/data/stores/settingsStore';
@@ -18,6 +18,13 @@ async function begin(template: WorkoutTemplate) {
 export function startIntervalWorkout(template: WorkoutTemplate) {
   const current = useIntervalSessionStore.getState().session;
   if (current && current.engine.status !== 'finished') {
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`End "${current.template.name}" and start "${template.name}"?`)) {
+        useIntervalSessionStore.getState().clear();
+        void begin(template);
+      }
+      return;
+    }
     Alert.alert('Workout in progress', `End "${current.template.name}" and start "${template.name}"?`, [
       { text: 'Resume current', onPress: () => router.push('/intervals/session') },
       {

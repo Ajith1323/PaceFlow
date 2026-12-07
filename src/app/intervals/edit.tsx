@@ -34,6 +34,7 @@ import { TimelineBar } from '@/features/intervals/components/TimelineBar';
 import { describeStructure } from '@/features/intervals/describe';
 import { startIntervalWorkout } from '@/features/intervals/startWorkout';
 import { createId } from '@/lib/id';
+import { confirmAction } from '@/lib/confirm';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type TextFieldKey = 'name' | 'exerciseName' | 'restName';
@@ -98,39 +99,41 @@ export default function EditIntervalWorkoutScreen() {
 
   const onBack = () => {
     if (!changed) return close();
-    Alert.alert('Discard changes?', 'Your changes to this workout will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: close },
-    ]);
+    confirmAction({
+      title: 'Discard changes?',
+      message: 'Your changes to this workout will be lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      destructive: true,
+      onConfirm: close,
+    });
   };
 
   const onDelete = () =>
-    Alert.alert('Delete workout?', `"${draft.name}" will be removed. Past activities are kept.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          remove(draft.id);
-          close();
-        },
+    confirmAction({
+      title: 'Delete workout?',
+      message: `"${draft.name}" will be removed. Past activities are kept.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        remove(draft.id);
+        close();
       },
-    ]);
+    });
 
   const onReset = () => {
     const key = draft.presetKey;
     if (!key) return;
-    Alert.alert('Reset preset?', `Restore "${original.name}" to its original settings.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Reset',
-        style: 'destructive',
-        onPress: () => {
-          resetPreset(key);
-          close();
-        },
+    confirmAction({
+      title: 'Reset preset?',
+      message: `Restore "${original.name}" to its original settings.`,
+      confirmLabel: 'Reset',
+      destructive: true,
+      onConfirm: () => {
+        resetPreset(key);
+        close();
       },
-    ]);
+    });
   };
 
   const onDuplicate = () => {

@@ -29,11 +29,13 @@ export type IntervalSession = {
   template: WorkoutTemplate;
   timeline: Timeline;
   engine: EngineState;
+  /** True when running inside a GPS activity: the run screen shows it and saves it. */
+  linkedToRun: boolean;
 };
 
 type SessionState = {
   session: IntervalSession | null;
-  begin: (template: WorkoutTemplate, now: number, countdownMs: number) => IntervalSession;
+  begin: (template: WorkoutTemplate, now: number, countdownMs: number, linkedToRun?: boolean) => IntervalSession;
   pause: (now: number) => void;
   resume: (now: number) => void;
   skip: (now: number) => void;
@@ -67,7 +69,13 @@ export function restoreSession(input: unknown): IntervalSession | null {
   const engine = engineSchema.safeParse(raw.engine);
   if (!template || typeof raw.id !== 'string' || !engine.success) return null;
   // Rebuild the timeline from the template rather than trusting stored offsets.
-  return { id: raw.id, template, timeline: buildTimeline(template), engine: engine.data };
+  return {
+    id: raw.id,
+    template,
+    timeline: buildTimeline(template),
+    engine: engine.data,
+    linkedToRun: raw.linkedToRun === true,
+  };
 }
 
 export const useIntervalSessionStore = create<SessionState>()(
@@ -81,13 +89,14 @@ export const useIntervalSessionStore = create<SessionState>()(
       };
       return {
         session: null,
-        begin: (template, now, countdownMs) => {
+        begin: (template, now, countdownMs, linkedToRun = false) => {
           const timeline = buildTimeline(template);
           const session: IntervalSession = {
             id: createId('ses_'),
             template,
             timeline,
             engine: start(initialEngineState(), now, countdownMs),
+            linkedToRun,
           };
           set({ session });
           return session;

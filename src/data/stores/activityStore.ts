@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { activityRepository } from '@/data/repositories';
+import { activityRepository, routeRepository } from '@/data/repositories';
 import type { Activity } from '@/domain/models/activity';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -38,11 +38,13 @@ export const useActivityStore = create<ActivityState>((set, get) => ({
 
   remove: async (id) => {
     await activityRepository.remove(id);
+    await routeRepository.remove(id);
     await get().load();
   },
 
   clearAll: async () => {
     await activityRepository.removeAll();
+    await routeRepository.removeAll();
     await get().load();
   },
 }));

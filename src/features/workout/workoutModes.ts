@@ -24,7 +24,7 @@ type ModeMeta = {
 export const WORKOUT_MODE_META: Record<WorkoutMode, ModeMeta> = {
   run: {
     title: 'Outdoor run',
-    description: 'GPS route, live pace and distance',
+    description: 'GPS route, live pace and distance, optional intervals',
     icon: 'walk',
     color: 'primary',
     usesGps: true,
@@ -52,7 +52,7 @@ export const WORKOUT_MODE_META: Record<WorkoutMode, ModeMeta> = {
     icon: 'footsteps',
     color: 'success',
     usesGps: true,
-    phase: 5,
+    phase: 4,
   },
   cycling: {
     title: 'Cycling',
@@ -60,7 +60,7 @@ export const WORKOUT_MODE_META: Record<WorkoutMode, ModeMeta> = {
     icon: 'bicycle',
     color: 'cycling',
     usesGps: true,
-    phase: 5,
+    phase: 4,
   },
   indoor_run: {
     title: 'Indoor run',
@@ -80,8 +80,11 @@ export const WORKOUT_MODE_META: Record<WorkoutMode, ModeMeta> = {
   },
 };
 
-/** Where each mode starts. Interval training has its own workout list. */
+const GPS_MODE_TYPE = { run: 'outdoor_run', walk: 'walk', cycling: 'cycling' } as const;
+
+/** Where each mode starts: GPS activities share the tracker, intervals have their own list. */
 export function openWorkoutMode(mode: WorkoutMode) {
   if (mode === 'intervals') router.push('/intervals');
+  else if (mode === 'run' || mode === 'walk' || mode === 'cycling') router.push({ pathname: '/run', params: { type: GPS_MODE_TYPE[mode] } });
   else router.push({ pathname: '/workout/[mode]', params: { mode } });
 }

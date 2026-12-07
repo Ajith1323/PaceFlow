@@ -24,7 +24,8 @@ export function ActiveWorkoutBanner() {
     return () => clearInterval(id);
   }, [session]);
 
-  if (!session) return null;
+  // Intervals inside a GPS activity are shown by the run banner instead.
+  if (!session || session.linkedToRun) return null;
   const snap = snapshot(session.engine, session.timeline, now);
   const finished = snap.phase === 'finished';
   const label = finished

@@ -14,7 +14,7 @@ analytics) works offline on the device. Cloud sync through Supabase is optional 
 ├──────────────────────────────────────────────────────────────┤
 │  Stores (src/data/stores)    Zustand read models / UI state  │
 ├──────────────────────────────────────────────────────────────┤
-│  Engines (src/engines)       interval engine (GPS: Phase 4)  │
+│  Engines (src/engines)       interval engine, GPS tracker    │
 │  Domain (src/domain)         models (Zod), pure calculations │
 ├──────────────────────────────────────────────────────────────┤
 │  Repositories (src/data/repositories)  interfaces + impls    │
@@ -51,6 +51,8 @@ src/
     intervals/index.tsx     interval workouts: custom + editable presets
     intervals/edit.tsx      workout editor
     intervals/session.tsx   live interval session (full-screen modal) and summary
+    run/index.tsx           GPS activity setup: permission explainer, map, type, intervals
+    run/session.tsx         live GPS activity (full-screen) and summary with route + splits
     +not-found.tsx
   components/
     ui/                     AppText, Button, Card, Screen, StatTile, EmptyState, SectionHeader
@@ -71,7 +73,12 @@ src/
     stores/                 Zustand stores (activities, profile, settings)
   engines/interval/         pure interval engine: timeline, timestamp state machine, cues,
                             announcements, background alert plan, workout summary
-  features/intervals/       useIntervalRunner hook, timeline bar, progress ring, banner
+  engines/gps/              pure GPS engine: fix filtering, distance, moving time, pace,
+                            splits, signal status, stopwatch, run summary
+  features/intervals/       IntervalController (app-wide cues), useIntervalSession, UI pieces
+  features/run/             RunController (tracking + voice), useRunSession, RouteMap
+                            (react-native-maps; SVG on web), GPS pill, banners
+  services/location/        permissions, background location task, tracker (bg/fg)
   services/dataExport.ts    JSON/CSV export via the system share sheet
   services/coach.ts         voice (expo-speech) and vibration cues
   services/backgroundAlerts.ts  local notifications for interval changes while locked
@@ -80,7 +87,7 @@ src/
   theme/                    tokens + ThemeProvider (light/dark/system)
 ```
 
-Planned additions: `src/engines/gps` (Phase 4),
+Planned additions:
 `src/data/db` (SQLite schema and migrations, Phase 6), `src/data/sync` (Phase 9).
 
 ## 3. Navigation
@@ -95,6 +102,7 @@ Root Stack
 │   └── Profile      profile
 ├── workout/[mode]   full-screen modal: run | intervals | skipping | walk | cycling | indoor_run | cardio
 ├── intervals        workout list → edit → session (full-screen, no swipe-dismiss)
+├── run              GPS setup → session (full-screen; run/walk/ride, optional intervals)
 ├── profile/edit     profile editor
 ├── settings         settings
 └── +not-found
@@ -119,7 +127,7 @@ mid-run.
 | Voice | expo-speech | 3 |
 | Screen awake | expo-keep-awake | 3 |
 | GPS | expo-location + expo-task-manager (background) | 4 |
-| Maps | react-native-maps (Apple Maps on iOS, Google Maps on Android) | 4 |
+| Maps | react-native-maps (Apple / Google / OpenStreetMap) | 4 |
 | Notifications | expo-notifications (interval alerts now; reminders in 8) | 3 |
 | Export / backup | expo-file-system, expo-sharing | 2 |
 | Cloud sync | @supabase/supabase-js | 9 |
@@ -138,10 +146,10 @@ Versions come from `node_modules/expo/bundledNativeModules.json`, so they match 
 |---|---|---|---|
 | Device GPS | Yes (Phase 4) | Free | Works offline |
 | Apple Maps (iOS) | Yes (Phase 4) | Free, no key | Default `react-native-maps` provider on iOS |
-| Google Maps SDK (Android) | Yes (Phase 4) | Free for mobile SDK map loads | Needs `GOOGLE_MAPS_ANDROID_API_KEY` at build time only. Restrict the key to the app's package + SHA-1 |
+| Google Maps SDK (Android) | Optional | Free for mobile SDK map loads | Only for your own builds (Expo Go has its own). Without it, OpenStreetMap is used. Restrict the key to the app's package + SHA-1 |
 | Text-to-speech | Yes (Phase 3) | Free | On-device engines via expo-speech |
 | Supabase | Optional (Phase 9) | Free tier | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The anon key is public by design; data is protected with Row Level Security. Never ship a service-role key |
-| EAS Build | Optional (Phase 10) | Free tier | Or build locally with `npx expo run:android|ios` |
+| EAS Build | Needed for locked-screen GPS | Free tier | See docs/ANDROID_BUILD.md; or build locally with `npx expo run:android` |
 
 No secrets live in source. `.env` is git-ignored and `.env.example` documents every variable.
 
@@ -195,7 +203,34 @@ GPS points live in their own table, so activity lists and analytics never load r
   timeline is rebuilt from the template.
 - **Independent from GPS.** The engine knows nothing about location; Phase 4 runs both side by side.
 
-## 8. Persistence (current)
+## 8. GPS tracker
+
+- **Sources.** In a development/production build with "Allow all the time", readings come
+  from a background location task (Android foreground service with its ongoing
+  notification), so tracking continues with the screen locked. Otherwise (Expo Go, or
+  permission not granted) `watchPositionAsync` runs while the app is open. Only one
+  source runs at a time. `RunController`, mounted at the app root, owns this lifecycle,
+  so minimising the run screen never stops tracking.
+- **Filtering** (`engines/gps/track.ts`): invalid or poor-accuracy (>30 m) readings,
+  duplicates and out-of-order timestamps are dropped. Movement within GPS noise is
+  ignored (using the device's Doppler speed when available, otherwise the readings'
+  accuracy), so standing still doesn't add distance. Implausible jumps are rejected
+  per activity (run 12.5 m/s, walk 6, ride 25), with recovery if the device
+  consistently reports a new area. Distance is the Haversine sum between accepted
+  points of the same segment; pauses open a new segment, so no distance or route line
+  crosses a gap.
+- **Time.** A timestamp stopwatch (manual pauses excluded). With auto-pause, the
+  activity time is moving time (legs ≥ 0.5 m/s and ≤ 15 s apart).
+- **Signal loss.** Status goes searching → good/fair/weak → lost (no reading for 15 s),
+  announced by voice. When readings return, tracking continues automatically.
+- **Persistence.** The live session is saved at most every 10 s and immediately on pause,
+  finish and backgrounding. Routes are stored separately from activities
+  (`RouteRepository`, the future `gps_points` table).
+- **Maps.** react-native-maps: Apple Maps on iOS, Google Maps on Android when available
+  (Expo Go, or a build with `GOOGLE_MAPS_ANDROID_API_KEY`), otherwise OpenStreetMap tiles
+  with attribution. Users can force OpenStreetMap in Settings.
+
+## 9. Persistence (current)
 
 - **Profile and settings** are Zustand stores persisted with `zustand/middleware` to
   `expo-sqlite/kv-store`. Its synchronous API means stores hydrate before the first render, so the
@@ -204,7 +239,7 @@ GPS points live in their own table, so activity lists and analytics never load r
   and new settings get sensible defaults after an upgrade.
 - **Activities** are still in memory until the SQLite repository lands in Phase 6.
 
-## 9. Privacy
+## 10. Privacy
 
 - Location permission is requested only when a GPS workout starts, after a short explanation screen.
 - Local-only by default. Nothing leaves the device unless the user enables sync.

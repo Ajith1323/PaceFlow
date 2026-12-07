@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AppText, Card, Screen, SectionHeader } from '@/components/ui';
 import { openWorkoutMode, WORKOUT_MODE_META, type WorkoutMode } from '@/features/workout/workoutModes';
 import { ActiveWorkoutBanner } from '@/features/intervals/components/ActiveWorkoutBanner';
+import { ActiveRunBanner } from '@/features/run/components/ActiveRunBanner';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const FEATURED: WorkoutMode[] = ['run', 'intervals', 'skipping'];
@@ -55,6 +56,7 @@ export default function StartScreen() {
         </AppText>
       </View>
 
+      <ActiveRunBanner />
       <ActiveWorkoutBanner />
 
       {FEATURED.map((m) => (

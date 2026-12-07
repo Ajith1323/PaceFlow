@@ -14,15 +14,16 @@ import { buildIntervalActivity, summarizeWorkout } from '@/engines/interval/summ
 import { ProgressRing } from '@/features/intervals/components/ProgressRing';
 import { TimelineBar } from '@/features/intervals/components/TimelineBar';
 import { SEGMENT_COLOR, SEGMENT_TITLE } from '@/features/intervals/segmentStyle';
-import { useIntervalRunner } from '@/features/intervals/useIntervalRunner';
+import { useIntervalSession } from '@/features/intervals/useIntervalSession';
 import { createId } from '@/lib/id';
+import { confirmAction } from '@/lib/confirm';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const minimize = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function IntervalSessionScreen() {
   const { colors } = useTheme();
-  const { session, snap, now, pauseWorkout, resumeWorkout, skipSegment, endWorkout } = useIntervalRunner();
+  const { session, snap, now, pause, resume, skip, end } = useIntervalSession();
 
   // Hardware back minimises the workout; it keeps running and stays reachable from Home.
   useEffect(() => {
@@ -43,14 +44,18 @@ export default function IntervalSessionScreen() {
         <ActiveView
           session={session}
           snap={snap}
-          onPause={pauseWorkout}
-          onResume={resumeWorkout}
-          onSkip={skipSegment}
+          onPause={() => pause()}
+          onResume={() => resume()}
+          onSkip={skip}
           onEnd={() =>
-            Alert.alert('End workout?', 'You can save what you have done so far.', [
-              { text: 'Keep going', style: 'cancel' },
-              { text: 'End workout', style: 'destructive', onPress: endWorkout },
-            ])
+            confirmAction({
+              title: 'End workout?',
+              message: 'You can save what you have done so far.',
+              confirmLabel: 'End workout',
+              cancelLabel: 'Keep going',
+              destructive: true,
+              onConfirm: end,
+            })
           }
         />
       )}
@@ -289,10 +294,7 @@ function FinishedView({ session, now }: { session: IntervalSession; now: number 
   };
 
   const onDiscard = () =>
-    Alert.alert('Discard workout?', 'This workout will not be saved.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: goHome },
-    ]);
+    confirmAction({ title: 'Discard workout?', message: 'This workout will not be saved.', confirmLabel: 'Discard', destructive: true, onConfirm: goHome });
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

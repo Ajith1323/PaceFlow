@@ -26,6 +26,8 @@ export const appSettingsSchema = z.object({
   // GPS
   gpsAccuracy: gpsAccuracySchema,
   autoPause: z.boolean(),
+  /** Use OpenStreetMap tiles instead of the platform map (no API key needed). */
+  useOpenStreetMap: z.boolean(),
 
   // Audio & haptics
   voiceEnabled: z.boolean(),
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   keepScreenOn: true,
   gpsAccuracy: 'high',
   autoPause: false,
+  useOpenStreetMap: false,
   voiceEnabled: true,
   splitAnnouncements: 'full',
   duckMusic: true,

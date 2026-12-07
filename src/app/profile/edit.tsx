@@ -16,6 +16,7 @@ import {
 } from '@/domain/forms/profileForm';
 import { FITNESS_LEVEL_LABELS, type FitnessLevel } from '@/domain/models/profile';
 import type { UnitSystem } from '@/domain/models/settings';
+import { confirmAction } from '@/lib/confirm';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const LEVELS = (Object.keys(FITNESS_LEVEL_LABELS) as FitnessLevel[]).map((value) => ({
@@ -61,10 +62,14 @@ export default function EditProfileScreen() {
 
   const onCancel = () => {
     if (!isDirty) return close();
-    Alert.alert('Discard changes?', 'Your edits to the profile will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: close },
-    ]);
+    confirmAction({
+      title: 'Discard changes?',
+      message: 'Your edits to the profile will be lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      destructive: true,
+      onConfirm: close,
+    });
   };
 
   const onSave = () => {
