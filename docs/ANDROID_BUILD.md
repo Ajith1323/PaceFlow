@@ -64,3 +64,27 @@ Without a key, Android builds use **OpenStreetMap** automatically. To use Google
 - Allow notifications (interval alerts and the "recording" notification).
 - Samsung, Xiaomi, Oppo, OnePlus and similar phones aggressively stop background
   apps: Settings → Apps → PaceFlow → Battery → **Unrestricted**.
+
+## Troubleshooting
+
+### The app closes immediately when opened
+
+Release builds are compiled differently from Expo Go. PaceFlow disables R8 code shrinking
+(`expo-build-properties` in `app.json`) because shrinking can strip classes that native
+libraries load at startup. If a build still closes on launch, capture the crash log:
+
+1. On the phone: Settings → About phone → tap **Build number** 7 times, then
+   Settings → System → Developer options → enable **USB debugging**.
+2. On the PC: download **SDK Platform-Tools for Windows**
+   (<https://developer.android.com/tools/releases/platform-tools>), unzip to `D:\platform-tools`,
+   connect the phone by USB and accept the debugging prompt.
+3. In PowerShell:
+
+   ```powershell
+   cd D:\platform-tools
+   .\adb logcat -c
+   # open PaceFlow on the phone and let it close, then:
+   .\adb logcat -d -b crash > D:\paceflow-crash.txt
+   ```
+
+`D:\paceflow-crash.txt` names the exact failing component.
