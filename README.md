@@ -31,7 +31,10 @@ npm start          # then press a (Android), i (iOS), or scan the QR code with E
 npm run web        # quick preview in a browser
 ```
 
-Everything runs in **Expo Go**, including GPS tracking while the app is open. To keep
+To install PaceFlow like a normal app (no Expo Go, works offline, GPS with the screen
+locked), follow [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
+
+Everything also runs in **Expo Go**, including GPS tracking while the app is open. To keep
 recording with the screen locked, install your own build. It's free for Android; see
 [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
@@ -43,6 +46,15 @@ history. The button doesn't exist in production builds.
 ```bash
 npm test           # unit tests (GPS filtering, splits, interval engine + timer accuracy, stats, persistence)
 npm run typecheck  # TypeScript, strict mode
+```
+
+## App icon and splash
+
+The icon (a running route drawing a "P") is defined once in `assets/brand/mark.js`. After
+changing it, regenerate every icon, adaptive-icon layer, splash and notification asset with:
+
+```bash
+npm run icons
 ```
 
 ## Configuration
